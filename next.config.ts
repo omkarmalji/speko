@@ -1,3 +1,3 @@
 import type { NextConfig } from "next";
 
-export default { output: "standalone" } satisfies NextConfig;
+export default { output: "standalone", agentRules: false, devIndicators: false } satisfies NextConfig;
