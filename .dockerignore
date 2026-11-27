@@ -1,0 +1,8 @@
+node_modules
+.next
+.git
+.env*
+coverage
+*.tsbuildinfo
+speko-build-prompt.md
+hackathon-rules-brief.md
