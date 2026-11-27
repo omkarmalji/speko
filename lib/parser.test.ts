@@ -43,6 +43,27 @@ describe("prescription dictation", () => {
     expect(valueOf(result.patch["left.axis"]!)).toBe(15);
   });
 
+  it("supports an unlabelled axis when decimal and axis tokens have one split", () => {
+    const result = grid("right -2.25 -0.75 175");
+    expect(valueOf(result["right.cylinder"])).toBe(-0.75);
+    expect(valueOf(result["right.axis"])).toBe(175);
+    const unsigned = grid("right minus two, one");
+    expect(unsigned["right.cylinder"].status).toBe("needs choice");
+    expect(unsigned["right.axis"].status).toBe("missing");
+  });
+
+  it("shares a trailing add after both eyes when speech drops the punctuation", () => {
+    const result = grid("right sphere -2 left sphere -1 add +1.75. PD 62");
+    expect(valueOf(result["right.add"])).toBe(1.75);
+    expect(valueOf(result["left.add"])).toBe(1.75);
+    expect(valueOf(grid("right add plus one left add plus two")["right.add"])).toBe(1);
+  });
+
+  it("applies a field-only answer to the eye in the active question", () => {
+    expect(valueOf(parseTranscript("axis fifty", [], "left.axis").patch["left.axis"]!)).toBe(50);
+    expect(parseCell("right.sphere", "-225", false)).toMatchObject({ value: -225 });
+  });
+
   it("requires a sign and blocks a cylinder with no axis", () => {
     const result = grid("right sphere 2 25 cylinder minus one");
     const cell = result["right.sphere"];

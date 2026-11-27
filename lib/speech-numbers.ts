@@ -63,7 +63,7 @@ function whole(tokens: string[]): number {
   return NaN;
 }
 
-export function readNumber(raw: string[], mode: "power" | "axis" | "pd"): { value: number; signed: boolean } | undefined {
+export function readNumber(raw: string[], mode: "power" | "axis" | "pd", compactSpeech = true): { value: number; signed: boolean } | undefined {
   const correction = raw.findLastIndex(isCorrection);
   const tokens = correction < 0 ? [...raw] : raw.slice(correction + 1);
   const signed = isSign(tokens[0]);
@@ -89,6 +89,6 @@ export function readNumber(raw: string[], mode: "power" | "axis" | "pd"): { valu
       }
     }
   }
-  if (mode === "power" && tokens.length === 1 && /^\d{3,4}$/.test(tokens[0])) value /= 100;
+  if (compactSpeech && mode === "power" && tokens.length === 1 && /^\d{3,4}$/.test(tokens[0])) value /= 100;
   return Number.isFinite(value) ? { value: value * sign, signed } : undefined;
 }

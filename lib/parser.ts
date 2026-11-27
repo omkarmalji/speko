@@ -57,24 +57,27 @@ function split(text: string): Segment[] {
   return segments;
 }
 
-function numeric(field: Field, tokens: string[]) {
+function numeric(field: Field, tokens: string[], compactSpeech = true) {
   const type = kind(field);
-  return readNumber(tokens, type === "axis" || type === "pd" ? type : "power");
+  return readNumber(tokens, type === "axis" || type === "pd" ? type : "power", compactSpeech);
 }
 
 function choices(reason: string, options: Choice[]): Cell {
   return { status: "needs choice", reason, options };
 }
 
-export function parseCell(field: Field, raw: string | string[]): Cell {
+export function parseCell(field: Field, raw: string | string[], compactSpeech = true): Cell {
   const tokens = typeof raw === "string" ? tokenize(raw) : raw;
-  const reading = numeric(field, tokens);
+  const reading = numeric(field, tokens, compactSpeech);
   if (!reading) {
     if (!tokens.length) return missing();
     return choices(`Repeat ${fieldLabel(field).toLowerCase()} or enter it in the grid.`, []);
   }
   const { value, signed } = reading;
   const type = kind(field);
+  if (type !== "axis" && type !== "pd" && Math.abs(value * 100 - Math.round(value * 100)) > 1e-7) {
+    return choices(`${fieldLabel(field)} has more than two decimal places. Check the value.`, []);
+  }
   if ((type === "sphere" || type === "cylinder") && !signed && value !== 0) {
     return choices(`${fieldLabel(field)}, plus or minus?`, [value, -value].map(option => ({
       label: display(field, option), patch: { [field]: option },
@@ -84,9 +87,6 @@ export function parseCell(field: Field, raw: string | string[]): Cell {
     return choices(`${fieldLabel(field)} must be plus. Confirm the sign.`, [
       { label: display(field, -value), patch: { [field]: -value } },
     ]);
-  }
-  if (type !== "axis" && type !== "pd" && Math.abs(value * 100 - Math.round(value * 100)) > 1e-7) {
-    return choices(`${fieldLabel(field)} has more than two decimal places. Check the value.`, []);
   }
   return filled(value, "Heard a value");
 }
@@ -124,26 +124,24 @@ function resolveSegment(eye: Eye, groups: Group[], patch: Patch) {
     }
   }
 
-  // A signed decimal followed by an integer is often the last power and an unnamed axis.
-  if (!known.has("axis") && positional.length >= 2) {
+  // Only split a combined power and axis when the tokens admit one reading.
+  if (!known.has("axis") && positional.length === 2) {
     const last = positional.at(-1)!;
-    const axis = last.tokens.at(-1)!;
-    const beforeAxis = last.tokens.slice(0, -1);
-    if (beforeAxis.some(isNumberWord) && /^\d{1,3}$/.test(axis) &&
-      (beforeAxis.some(token => /^\d*\.\d+$/.test(token)) || beforeAxis.at(-1) === "plano")) {
-      positional[positional.length - 1] = { tokens: beforeAxis };
-      positional.push({ tokens: [axis] });
+    const powerField = `${eye}.cylinder` as const;
+    if (!numeric(powerField, last.tokens) && !last.tokens.some(isCorrection)) {
+      const splits = last.tokens.flatMap((_, index) => {
+        const beforeAxis = last.tokens.slice(0, index);
+        const trailing = last.tokens.slice(index);
+        const power = numeric(powerField, beforeAxis)?.value;
+        const axis = numeric(`${eye}.axis`, trailing)?.value;
+        if (power === undefined || Math.abs(power * 100 - Math.round(power * 100)) > 1e-7 ||
+          axis === undefined || !Number.isInteger(axis) || axis < 1 || axis > 180) return [];
+        return [[{ tokens: beforeAxis }, { tokens: trailing }]];
+      });
+      if (splits.length === 1) positional.splice(positional.length - 1, 1, ...splits[0]);
     }
   }
 
-  // A trailing unsigned whole number after one clearly separated power might be an axis.
-  if (!known.has("axis") && positional.length === 2 &&
-    !isSign(positional[1].tokens[0]) && positional[1].tokens[0] !== "plano" &&
-    numeric(`${eye}.axis`, positional[1].tokens)?.value) {
-    const axis = positional.pop()!;
-    known.add("axis");
-    patch[`${eye}.axis`] = parseCell(`${eye}.axis`, axis.tokens);
-  }
   if (known.has("axis") && !known.has("sphere") && !known.has("cylinder") && positional.length === 1) {
     const sphere = `${eye}.sphere` as const;
     const cylinder = `${eye}.cylinder` as const;
@@ -182,14 +180,24 @@ function parsePrimary(text: string, asked?: Field): Parsed {
   if (asked && !hasEye && !hasLabel && segments.length <= 1) {
     return { patch: { [asked]: parseCell(asked, tokenize(text)) }, assumedEyes: false };
   }
+  if (asked && asked !== "pd" && !hasEye && segments.length === 1 &&
+    segments[0].groups.length === 1 && ["sphere", "cylinder", "axis"].includes(segments[0].groups[0].label ?? "")) {
+    resolveSegment(asked.startsWith("right.") ? "right" : "left", segments[0].groups, patch);
+    return { patch, assumedEyes: false };
+  }
 
   let implicit = 0;
+  const namedEyes = new Set(segments.flatMap(segment => segment.eye ? [segment.eye] : []));
+  const adds = segments.flatMap(segment => segment.groups.filter(group => group.label === "add"));
+  const last = segments.findLast(segment => segment.groups.some(group => group.label !== "pd"));
+  const trailingAdd = namedEyes.size === 2 && adds.length === 1 && last && last.groups.length > 1 &&
+    last.groups.filter(group => group.label !== "pd").at(-1)?.label === "add" ? adds[0] : undefined;
   for (const segment of segments) {
     const local: Group[] = [];
     for (const group of segment.groups) {
       if (group.label === "pd") {
         patch.pd = parseCell("pd", group.tokens);
-      } else if (group.label === "add" && !segment.eye) {
+      } else if (group.label === "add" && (!segment.eye || group === trailingAdd)) {
         const parsed = parseCell("right.add", group.tokens);
         if (parsed.status === "needs choice") {
           patch["right.add"] = {
