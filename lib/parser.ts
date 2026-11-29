@@ -192,7 +192,9 @@ function parsePrimary(text: string, asked?: Field): Parsed {
   const last = segments.findLast(segment => segment.groups.some(group => group.label !== "pd"));
   const trailingAdd = namedEyes.size === 2 && adds.length === 1 && last && last.groups.length > 1 &&
     last.groups.filter(group => group.label !== "pd").at(-1)?.label === "add" ? adds[0] : undefined;
+  let lastNamedEye: Eye | undefined;
   for (const segment of segments) {
+    if (segment.eye) lastNamedEye = segment.eye;
     const local: Group[] = [];
     for (const group of segment.groups) {
       if (group.label === "pd") {
@@ -215,7 +217,8 @@ function parsePrimary(text: string, asked?: Field): Parsed {
       }
     }
     if (!local.length) continue;
-    const eye = segment.eye ?? (!hasEye ? eyes[implicit++] : undefined);
+    const labelledContinuation = local.every(group => group.label && ["sphere", "cylinder", "axis"].includes(group.label));
+    const eye = segment.eye ?? (!hasEye ? eyes[implicit++] : labelledContinuation ? lastNamedEye : undefined);
     if (eye) resolveSegment(eye, local, patch);
   }
   return { patch, assumedEyes: implicit > 0 };
@@ -250,8 +253,15 @@ export function parseTranscript(text: string, alternatives: string[] = [], asked
   return result;
 }
 
+export function spokenEye(text: string): Eye | undefined {
+  const word = tokenize(text).findLast(word => Object.hasOwn(eyeWords, word));
+  return word ? eyeWords[word] : undefined;
+}
+
 export function command(text: string) {
   const words = tokenize(text).filter(word => ![",", ".", ";"].includes(word)).join(" ");
-  if (/^(?:(?:theek hai|thik hai|tik hai|okay|ok|confirm|haan|han)(?: |$))+$/.test(words)) return "confirm";
+  if (/^(?:(?:theek hai|thik hai|tik hai|okay|ok|confirm|haan|han)(?: |$))+$/.test(words)) return "acknowledge";
+  if (/^(review prescription|review|read back)$/.test(words)) return "review";
+  if (/^(save prescription|save the prescription|sign prescription|sign the prescription)$/.test(words)) return "save";
   if (/^(repeat|undo|clear right|clear left)$/.test(words)) return words as "repeat" | "undo" | "clear right" | "clear left";
 }

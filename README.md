@@ -24,22 +24,25 @@ Use `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` to verif
 ## Try it
 
 1. Play a sample from the home screen. English shows a complete result. Hinglish shows a self-correction. Unclear axis asks you to choose 15 or 50 and shows an off-quarter power warning. The sample names and past prescriptions are fictional.
-2. For your own test, enter or dictate a customer name and Indian mobile number. A matching number shows the last confirmed prescription in this browser. Edit any grid field directly.
-3. Tap the mic, or use the dictation box with Wispr Flow, another dictation tool or the keyboard. The box fills after a short pause. **Fill prescription** applies immediately and reads back the result if speech synthesis is available.
-4. Review the values, resolve any required fields, and confirm. Warnings can be accepted. At the counter, print the lab order or card, copy the prescription, or open WhatsApp. The WhatsApp link prefills the message for review. Sample links leave the recipient blank.
+2. Enter or dictate the patient's name. The mobile number is optional. A matching number shows the last confirmed prescription in this browser.
+3. Tap **Start mic** and dictate both eyes across as many turns as you need. The grid updates as the browser finishes each phrase. “Theek hai” keeps you in the exam. Edit any grid field directly.
+4. Say **Review prescription**, or tap the button, to hear the read-back. Correct anything that needs attention and review again. Say **Save prescription** or tap **Save prescription** after checking the values.
+5. At the counter, print the lab order or card, copy the prescription, or share via WhatsApp. With no phone number, WhatsApp opens without a selected recipient. An exam without a phone number stays available in the current tab.
+
+To dictate with the Wispr Flow desktop app, select **Wispr Flow** beside the mic and use your Flow shortcut with the text field focused. Flow inserts text via the clipboard. Pasted phrases apply immediately and the field stays ready for the next phrase. You can also type and press Enter to apply. Choose or preview an English read-back voice under **Read-back voice**.
 
 Try these phrases:
 
 - `Right: minus two twenty-five, minus point seven five, axis one seventy-five. Left: minus two, minus one, axis five. Add plus one seventy-five. PD 62.`
 - `Daahina sphere minus sava do, nahi, minus dhai, cylinder minus point five, axis pe ninety.`
 - `Left axis ten`, `right sphere minus two fifty`, `add plus two`.
-- `Repeat`, `undo`, `clear right`, `clear left`, `theek hai`. Commands also work in the dictation box.
+- `Review prescription`, `save prescription`, `repeat`, `undo`, `clear right`, `clear left`. Commands also work in the dictation box.
 
 For different Add values, explicitly introduce each eye, such as `right add plus one fifty. Left add plus two.` Open **Lab order details** before confirmation to fill in the shop, lens type and frame.
 
 ## Browser support and privacy
 
-Try Chrome on localhost or HTTPS for the mic. Speech recognition availability depends on the browser, permission, device and connection. Browser speech synthesis uses available device voices. The transcript, required questions and grid stay visible if audio fails. Run the [real microphone checklist](docs/voice-test-checklist.md) on the device you plan to use.
+Try Chrome on localhost or HTTPS for the mic. Speech recognition availability depends on the browser, permission, device and connection. Browser speech synthesis uses available device voices. Automatic voice selection prefers natural English voices and prioritizes Indian English among them. The transcript, required questions and grid stay visible if audio fails. Run the [real microphone checklist](docs/voice-test-checklist.md) on the device you plan to use.
 
 The browser's speech service may send mic audio to its provider. Chrome speech recognition may use a Google service. Speko itself runs the parser and checks locally, uses no AI model, and stores only confirmed prescription values and dates keyed by mobile number in this browser's local storage. It does not retain the spoken audio or save the transcript. Clearing browser data removes the stored history. **Reset demo data** clears sample history only. Opening a WhatsApp link passes the prescription text and, for a typed customer, the WhatsApp recipient to WhatsApp.
 

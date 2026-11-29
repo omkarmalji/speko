@@ -36,7 +36,7 @@ export function Counter({ customer, grid, lab, order, onEdit, onNew }: {
   return <main className="shell counter" data-print={printKind}>
     <div className="page-heading nonprint">
       <div><p className="eyebrow"><CheckCircle size={17} weight="fill" /> Confirmed by optometrist</p><h1 tabIndex={-1}>Ready for the counter.</h1>
-        <p>{order.saved ? "Prescription saved in this browser." : "Prescription confirmed. Browser storage is unavailable."}</p></div>
+        <p>{customer.name} · {order.saved ? "Saved in this browser." : "Ready to print or share."}</p></div>
       <div className="heading-actions">
         <button className="button ghost" onClick={onEdit}><ArrowLeft size={18} /> Edit test</button>
         <button className="button primary" onClick={onNew}>New eye test</button>
@@ -45,7 +45,7 @@ export function Counter({ customer, grid, lab, order, onEdit, onNew }: {
     <div className="counter-layout">
       <section className="paper lab-paper">
         <div className="paper-heading"><div><p>{shop}</p><h2>Lab order</h2></div><span className="order-id">{order.id}</span></div>
-        <dl className="metadata"><div><dt>Customer</dt><dd>{customer.name}{customer.sample ? " (sample)" : ""}</dd></div>
+        <dl className="metadata"><div><dt>Patient</dt><dd>{customer.name}</dd></div>
           <div><dt>Date</dt><dd>{date}</dd></div><div><dt>Lens type</dt><dd>{lab.lens}</dd></div>
           <div><dt>Frame</dt><dd>{lab.frame.trim() || "Not specified"}</dd></div></dl>
         <PrescriptionGrid grid={grid} />
@@ -55,14 +55,14 @@ export function Counter({ customer, grid, lab, order, onEdit, onNew }: {
       </section>
       <section className="paper card-paper">
         <div className="paper-heading"><div><p>{shop}</p><h2>Prescription card</h2></div></div>
-        <dl className="metadata"><div><dt>Customer</dt><dd>{customer.name}{customer.sample ? " (sample)" : ""}</dd></div><div><dt>Date</dt><dd>{date}</dd></div></dl>
+        <dl className="metadata"><div><dt>Patient</dt><dd>{customer.name}</dd></div><div><dt>Date</dt><dd>{date}</dd></div></dl>
         <PrescriptionGrid grid={grid} />
         <div className="card-actions nonprint">
-          <a className="button primary" href={whatsappLink(customer, message)} target="_blank" rel="noreferrer"><WhatsappLogo size={20} /> Send on WhatsApp</a>
+          <a className="button primary" href={whatsappLink(customer, message)} target="_blank" rel="noreferrer"><WhatsappLogo size={20} /> {customer.phone && !customer.sample ? "Send on WhatsApp" : "Share on WhatsApp"}</a>
           <button className="button paper-action" onClick={copy}><ClipboardText size={18} /> Copy</button>
           <button className="button paper-action" onClick={() => print("card")}><Printer size={18} /> Print</button>
         </div>
-        {customer.sample && <p className="sample-note nonprint">Sample card opens WhatsApp without a recipient.</p>}
+        {customer.sample && <p className="sample-note nonprint">Sample prescription. WhatsApp opens without a recipient.</p>}
         <p className="copy-status nonprint" role="status">{copied}</p>
       </section>
     </div>

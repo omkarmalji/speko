@@ -112,10 +112,11 @@ footer.shell { display: flex; align-items: center; gap: 8px; color: var(--muted)
 
 .exam { padding-top: 20px; }
 .exam .page-heading { margin-bottom: 24px; }
-.exam h1 { font-size: clamp(2.7rem, 5.2vw, 3.85rem); }
-.back { margin: 0 0 7px -7px; min-height: 38px; }
-.customer-name { font-weight: 620; color: var(--text) !important; display: flex; flex-wrap: wrap; gap: 8px 14px; }
-.customer-name span { color: var(--muted); font-weight: 400; font-size: .875rem; align-self: center; }
+.exam h1 { font-size: clamp(2rem, 4vw, 3rem); overflow-wrap: anywhere; }
+.exam-patient { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.exam-patient > div { min-width: 0; }
+.exam-patient .patient-context { margin-top: 4px; font-size: .875rem; }
+.back { min-height: 44px; flex-shrink: 0; }
 .exam-layout { display: grid; grid-template-columns: minmax(0, 1.82fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .exam-main, .input-station { display: grid; gap: 14px; min-width: 0; }
 .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 32px; }
@@ -154,9 +155,9 @@ footer.shell { display: flex; align-items: center; gap: 8px; color: var(--muted)
 .previous .pd-row { padding-bottom: 10px; }
 .previous .eye-code { display: none; }
 
-.review, .voice-panel, .dictation { padding: 15px 17px; }
+.review, .exam-guide { padding: 15px 17px; }
 .review .panel-heading { margin-bottom: 10px; }
-.pill, .voice-indicator {
+.pill {
   display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 99px;
   min-height: 27px; padding: 2px 8px; font-size: .75rem; font-weight: 650;
 }
@@ -169,35 +170,30 @@ footer.shell { display: flex; align-items: center; gap: 8px; color: var(--muted)
 .choices { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; }
 .choices .button { font: 600 .94rem var(--mono); }
 .confirm-actions { display: flex; flex-wrap: wrap; gap: 9px; justify-content: space-between; margin-top: 12px; }
-.voice-indicator { color: var(--muted); text-align: center; }
-.voice-indicator[data-active="true"] { border-color: #70946e; color: var(--accent); }
-.microphone-area {
-  display: grid; justify-items: center; text-align: center; gap: 4px;
-  padding: 15px 4px 13px; margin-top: 8px; border: 1px solid var(--line-quiet); border-radius: 10px;
-  background: var(--panel-deep) repeating-linear-gradient(90deg, transparent, transparent 17px, #abc0b509 17px, #abc0b509 18px);
-}
-.mic-button {
-  display: grid; place-items: center; color: #152519; background: var(--accent); border: 0; width: 78px; height: 78px;
-  border-radius: 50%; box-shadow: 0 0 0 5px #263b2d; margin: 8px 0 10px;
-}
-.mic-button:hover:not(:disabled) { background: #d3ffae; }
-.mic-button[data-state="listening"], .mic-button[data-state="reading back"] { color: var(--accent); border: 2px solid var(--accent); background: var(--accent-deep); }
-.mic-button:disabled { filter: saturate(.25); opacity: .56; }
-.microphone-area[data-compact="true"] { background: var(--panel-deep); }
-.microphone-area > span { color: var(--muted); font-size: .8125rem; }
-.transcript { padding-top: 12px; }
-.transcript h3 { font-size: .8125rem; font-weight: 650; color: var(--muted); }
-.transcript p, .screen-readback { margin-top: 4px; font-size: .88rem; overflow-wrap: anywhere; }
-.transcript p { color: var(--muted); }
+.capture-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.capture-mic[data-active="true"] { color: var(--accent); border-color: #70946e; }
+.capture-status { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: .8rem; font-weight: 650; }
+.capture-status[data-active="true"] { color: var(--accent); }
+.capture-feedback { min-height: 56px; margin-top: 9px; font-size: .875rem; color: var(--muted); overflow-wrap: anywhere; }
+.capture-feedback > span { color: var(--text); }
+.last-heard { display: -webkit-box; margin-top: 3px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.screen-readback { font-size: .88rem; overflow-wrap: anywhere; }
 .screen-readback { margin-top: 10px; padding-left: 10px; border-left: 2px solid #799770; }
-.dictation label { display: block; color: var(--muted); margin: 4px 0 8px; font-size: .875rem; }
+.flow-dictation { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line-quiet); }
+.flow-dictation label, .voice-settings label { display: block; font-weight: 630; font-size: .875rem; }
+.flow-dictation p { margin: 3px 0 8px; color: var(--muted); font-size: .8125rem; }
+.flow-dictation textarea { min-height: 52px; font-size: 1rem; }
+.flow-dictation .button { margin-top: 8px; }
+.exam-guide dl { margin-top: 10px; }
+.exam-guide dt { margin-top: 10px; font-size: .9rem; font-weight: 630; }
+.exam-guide dd { margin-left: 0; color: var(--muted); font-size: .8125rem; }
+.voice-settings-content { display: grid; gap: 8px; padding-bottom: 12px; }
 textarea, select, .lab-inputs input {
   background: var(--panel-deep); border: 1px solid var(--line); border-radius: 8px; color: var(--text);
   padding: 8px 10px;
 }
 input::placeholder, textarea::placeholder { color: #94aaa0; }
 textarea { width: 100%; resize: vertical; min-height: 80px; display: block; font-size: .875rem; }
-.dictation .button { margin-top: 9px; width: 100%; justify-content: space-between; }
 .lab-details, .sample-drawer { padding: 0 13px; }
 .lab-details summary, .sample-drawer summary { min-height: 45px; padding: 11px 3px; font-size: .9rem; font-weight: 620; }
 .lab-inputs { display: grid; grid-template-columns: 1fr .9fr 1.1fr; gap: 8px; padding: 0 0 13px; }
@@ -213,8 +209,7 @@ textarea { width: 100%; resize: vertical; min-height: 80px; display: block; font
   .prescription { padding-inline: 13px; }
   .exam .eye-code { display: grid; margin: 0 0 3px; }
   .exam .previous .eye-code { display: none; }
-  .review, .voice-panel, .dictation { padding-inline: 13px; }
-  .voice-panel .panel-heading h2 { font-size: 1rem; }
+  .review, .exam-guide { padding-inline: 13px; }
   .steps { gap: 10px; }
   .steps li + li::before { width: 8px; margin-right: 4px; }
 }
@@ -224,27 +219,34 @@ textarea { width: 100%; resize: vertical; min-height: 80px; display: block; font
   .language { grid-column: 2; grid-row: 1; }
   .steps { grid-column: 1 / -1; justify-content: space-between; border-top: 1px solid var(--line-quiet); padding-top: 9px; }
   .steps li + li::before { display: none; }
+  .masthead[data-step="2"] .steps { display: none; }
   .setup { padding-top: 35px; }
   .setup .page-heading { margin-bottom: 23px; }
   .setup-layout { grid-template-columns: 1fr; gap: 12px; }
   .page-heading { flex-direction: column; align-items: flex-start; gap: 11px; }
   .exam-layout { display: flex; flex-direction: column; gap: 12px; }
   .exam-main, .input-station { display: contents; }
-  .prescription, .voice-panel, .dictation, .review, .lab-details, .sample-drawer { width: 100%; }
-  .prescription { order: 0; }
-  .review { order: 1; }
-  .voice-panel { order: 2; }
-  .dictation { order: 3; }
-  .exam[data-mic="false"] .dictation { order: 2; }
-  .exam[data-mic="false"] .voice-panel { order: 3; }
-  .lab-details { order: 4; }
-  .sample-drawer { order: 5; }
-  .voice-panel .panel-heading h2 { font-size: 1.15rem; }
-  .prescription .panel-heading { padding-bottom: 8px; }
+  .prescription, .review, .lab-details, .sample-drawer, .exam-guide { width: 100%; }
+  .exam { padding-top: 12px; }
+  .exam .page-heading { margin-bottom: 12px; }
+  .exam h1 { font-size: clamp(1.7rem, 6vw, 2.25rem); }
+  .exam-patient { gap: 8px; }
+  .back { min-width: 44px; margin: 0; }
+  .back span { display: none; }
+  .prescription { padding-block: 10px; }
+  .prescription .panel-heading { padding-bottom: 5px; }
+  .capture-actions .button, .confirm-actions .button { padding-inline: 9px; font-size: .87rem; }
+  .capture-actions { margin-bottom: 8px; gap: 6px; }
+  .capture-feedback { min-height: 41px; font-size: .8125rem; }
+  .confirm-actions { margin-top: 5px; }
+  .rx-table tbody th, .rx-table tbody td { padding-block: 5px; }
   .rx-table tbody td { padding-inline: 2px; }
-  .rx-value { min-height: 53px; }
+  .rx-value { min-height: 48px; }
   .rx-value[data-long="true"] { font-size: .94rem; }
   .lab-inputs { grid-template-columns: 1fr; }
+}
+@media (max-width: 680px) and (min-height: 620px) {
+  .prescription:not(:has(.flow-dictation, .rx-value:focus)) { position: sticky; top: 6px; z-index: 2; }
 }
 @media (max-width: 370px) {
   .shell, .masthead-inner { width: calc(100% - 20px); }

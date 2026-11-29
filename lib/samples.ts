@@ -40,6 +40,7 @@ export function normalizePhone(input: string) {
 
 export function previousFor(customer: Customer): RecordEntry | undefined {
   const phone = normalizePhone(customer.phone);
+  if (!phone) return;
   try {
     const stored = JSON.parse(localStorage.getItem(key) ?? "{}")[phone] as RecordEntry | undefined;
     if (stored) return stored;
@@ -54,9 +55,11 @@ export function previousFor(customer: Customer): RecordEntry | undefined {
 }
 
 export function savePrescription(customer: Customer, entry: RecordEntry) {
+  const phone = normalizePhone(customer.phone);
+  if (!phone || (customer.sample && !sampleCustomers.some(sample => sample.phone === phone))) return false;
   try {
     const stored = JSON.parse(localStorage.getItem(key) ?? "{}");
-    localStorage.setItem(key, JSON.stringify({ ...stored, [normalizePhone(customer.phone)]: entry }));
+    localStorage.setItem(key, JSON.stringify({ ...stored, [phone]: entry }));
     return true;
   } catch {
     return false;

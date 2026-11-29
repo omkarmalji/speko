@@ -7,8 +7,8 @@ type Playback = { ended: Promise<boolean>; cancel(): void };
 export interface VoiceProvider {
   available: boolean;
   canSpeak: boolean;
-  listen(language: VoiceLanguage, interim: (text: string) => void): Session;
-  speak(text: string, language: VoiceLanguage): Playback;
+  listen(language: VoiceLanguage, interim: (text: string) => void, turn?: (result: Capture) => void): Session;
+  speak(text: string, voiceURI?: string): Playback;
 }
 
 export class VoiceFlow {
@@ -16,6 +16,7 @@ export class VoiceFlow {
   private playback?: Playback;
   private cycle = 0;
   private quietUntil = 0;
+  private silentTurns = 0;
   state: VoiceState = "idle";
 
   constructor(
@@ -48,13 +49,14 @@ export class VoiceFlow {
 
   reset(state: VoiceState = "idle") {
     this.cycle++;
+    this.silentTurns = 0;
     this.session?.abort();
     this.interruptPlayback();
     this.events.interim("");
     this.set(state);
   }
 
-  async listen(language: VoiceLanguage) {
+  async listen(language: VoiceLanguage, continuous = false) {
     if (!this.provider.available) {
       this.events.error("unsupported");
       return;
@@ -67,10 +69,16 @@ export class VoiceFlow {
     if (cycle !== this.cycle) return;
     this.events.interim("");
     let session: Session;
+    let heard = false;
     try {
       session = this.provider.listen(language, text => {
         if (cycle === this.cycle && this.state === "listening") this.events.interim(text);
-      });
+      }, continuous ? result => {
+        if (cycle !== this.cycle || this.state !== "listening" || !result.text) return;
+        heard = true;
+        this.silentTurns = 0;
+        this.events.result(result.text, result.alternatives);
+      } : undefined);
     } catch {
       this.set("awaiting answer");
       this.events.error("unavailable");
@@ -81,6 +89,15 @@ export class VoiceFlow {
     if (this.session === session) this.session = undefined;
     if (cycle !== this.cycle) return;
     this.events.interim("");
+    if (continuous && (!result.error || result.error === "no-speech")) {
+      this.silentTurns = heard ? 0 : this.silentTurns + 1;
+      if (this.silentTurns < 3) {
+        this.quietUntil = Date.now() + this.quietMs;
+        this.set("awaiting answer");
+        void this.listen(language, true);
+        return;
+      }
+    }
     if (result.error || !result.text) {
       this.set("awaiting answer");
       this.events.error(result.error ?? "no-speech");
@@ -90,7 +107,7 @@ export class VoiceFlow {
     this.events.result(result.text, result.alternatives);
   }
 
-  async read(text: string, language: VoiceLanguage, rearm: boolean) {
+  async read(text: string, language: VoiceLanguage, rearm: boolean, voiceURI?: string) {
     const cycle = ++this.cycle;
     this.interruptPlayback();
     this.set(this.provider.canSpeak ? "reading back" : "awaiting answer");
@@ -102,7 +119,7 @@ export class VoiceFlow {
     if (cycle !== this.cycle) return;
     if (this.provider.canSpeak) {
       try {
-        const playback = this.provider.speak(text, language);
+        const playback = this.provider.speak(text, voiceURI);
         this.playback = playback;
         const ended = await playback.ended;
         if (cycle !== this.cycle) return;
@@ -112,16 +129,18 @@ export class VoiceFlow {
         if (!ended) {
           this.set("awaiting answer");
           this.events.error("playback");
+          if (rearm) void this.listen(language, true);
           return;
         }
       } catch {
         this.set("awaiting answer");
         this.events.error("playback");
+        if (rearm) void this.listen(language, true);
         return;
       }
     }
     this.set("awaiting answer");
-    if (rearm) void this.listen(language);
+    if (rearm) void this.listen(language, true);
   }
 }
 
@@ -148,53 +167,71 @@ export function browserVoice(): VoiceProvider {
   return {
     available: Boolean(Recognizer) && window.isSecureContext,
     canSpeak: Boolean(synthesis) && "SpeechSynthesisUtterance" in window,
-    listen(language, interim) {
+    listen(language, interim, turn) {
       if (!Recognizer) throw Error("Recognition unavailable");
       const recognition = new Recognizer();
       recognition.lang = language;
       recognition.maxAlternatives = 4;
       recognition.interimResults = true;
-      recognition.continuous = false;
+      recognition.continuous = Boolean(turn);
+      let delivered = 0;
       let result: Capture = { text: "", alternatives: [] };
       let aborting = false;
+      let idleTimer: ReturnType<typeof setTimeout> | undefined;
+      const watchForSpeech = () => {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          result.error = "listening-timeout";
+          recognition.abort();
+        }, 30_000);
+      };
       const closed = new Promise<Capture>(resolve => {
         recognition.onresult = event => {
           if (aborting) return;
+          watchForSpeech();
           const rows = Array.from(event.results);
-          const final = rows.filter(row => row.isFinal);
+          const final = rows.filter(row => row.isFinal).slice(delivered);
           const best = final.map(row => row[0].transcript);
           result = {
             text: best.join(" ").trim(),
             alternatives: final.flatMap((row, index) => Array.from(row).slice(1).map(candidate =>
               best.map((text, at) => at === index ? candidate.transcript : text).join(" ").trim())),
           };
-          interim(rows.map(row => row[0].transcript).join(" ").trim());
+          const inProgress = turn ? rows.filter(row => !row.isFinal) : rows;
+          interim(inProgress.map(row => row[0].transcript).join(" ").trim());
+          if (turn && final.length) {
+            delivered += final.length;
+            const heard = result;
+            result = { text: "", alternatives: [] };
+            turn(heard);
+          }
         };
-        recognition.onerror = event => { result.error = event.error; };
+        recognition.onerror = event => { result.error ??= event.error; };
         recognition.onend = () => {
           recognition.onend = recognition.onerror = recognition.onresult = null;
+          clearTimeout(idleTimer);
           resolve(result);
         };
       });
       recognition.start();
+      if (recognition.onend) watchForSpeech();
       return {
         closed,
         abort() {
           if (!recognition.onend || aborting) return;
           aborting = true;
+          clearTimeout(idleTimer);
           recognition.abort();
         },
       };
     },
-    speak(text, language) {
+    speak(text, voiceURI) {
       const utterance = new SpeechSynthesisUtterance(text);
-      // Prescription wording stays in English so signs and numbers retain their pronunciation.
-      const available = synthesis.getVoices();
-      const accent = available.find(voice => voice.lang.toLowerCase() === "en-in") ??
-        available.find(voice => voice.lang.toLowerCase() === language.toLowerCase());
-      utterance.lang = accent?.lang ?? "en-IN";
-      if (accent) utterance.voice = accent;
-      utterance.rate = 0.92;
+      const voices = readbackVoices(synthesis);
+      const voice = voices.find(option => option.voiceURI === voiceURI) ?? voices[0];
+      utterance.lang = voice?.lang ?? "en";
+      if (voice) utterance.voice = voice;
+      utterance.rate = 1;
       let settle: (value: boolean) => void = () => {};
       const ended = new Promise<boolean>(resolve => {
         settle = resolve;
@@ -205,4 +242,14 @@ export function browserVoice(): VoiceProvider {
       return { ended, cancel: () => { synthesis.cancel(); settle(false); } };
     },
   };
+}
+
+export function readbackVoices(synthesis = window.speechSynthesis) {
+  const rank = (voice: SpeechSynthesisVoice) => {
+    const indian = voice.lang.toLowerCase().replace("_", "-") === "en-in";
+    const natural = /natural|neural|premium|enhanced|google english/i.test(voice.name);
+    return (indian ? 4 : 0) + (natural ? 6 : 0) + (voice.default ? 1 : 0);
+  };
+  return (synthesis?.getVoices() ?? []).filter(voice => /^en\b/i.test(voice.lang))
+    .sort((a, b) => rank(b) - rank(a));
 }

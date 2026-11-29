@@ -26,8 +26,17 @@ describe("prescription dictation", () => {
   it("maps Devanagari and preserves the corrected value", () => {
     const result = grid("राइट माइनस २.२५, माइनस पॉइंट सेवन नहीं माइनस ०.७५, एक्सिस पे १७५। लेफ़्ट माइनस दो माइनस एक एक्सिस पाँच। ऐड प्लस पौने दो। पी डी ६२");
     expect(Object.values(result).map(valueOf)).toEqual([-2.25, -0.75, 175, 1.75, -2, -1, 5, 1.75, 62]);
-    expect(command("ठीक है, कंफर्म।")).toBe("confirm");
+    expect(command("ठीक है, कंफर्म।")).toBe("acknowledge");
+    expect(command("review prescription")).toBe("review");
+    expect(command("save the prescription")).toBe("save");
     expect(command("Say theek hai to confirm")).toBeUndefined();
+  });
+
+  it("keeps labelled clauses on the same eye when dictation inserts punctuation", () => {
+    const result = parseTranscript("Right sphere -2.25. Cylinder -0.75. Axis 90. Left sphere -1.50. Cylinder -0.5. Axis 110.");
+    expect(result.patch["right.axis"]).toMatchObject({ value: 90 });
+    expect(result.patch["left.cylinder"]).toMatchObject({ value: -0.5 });
+    expect(result.patch["left.axis"]).toMatchObject({ value: 110 });
   });
 
   it("supports romanised eye names, named overrides and mixed signs", () => {
