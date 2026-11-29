@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { command } from "./parser";
-import { VoiceFlow, type VoiceProvider } from "./voice";
+import { VoiceFlow, type VoiceProvider, speechChunks, voiceScore } from "./voice";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -112,5 +112,32 @@ describe("voice turn-taking", () => {
     await cancelled;
     expect(second.flow.state).toBe("idle");
     expect(second.sessions).toHaveLength(0);
+  });
+});
+
+describe("read-back voice choice", () => {
+  const voice = (name: string, lang: string, localService = true) => ({ name, lang, localService, default: false });
+
+  it("prefers cloud and neural voices over old desktop voices", () => {
+    const ranked = [
+      voice("Microsoft Heera - English (India)", "en-IN"),
+      voice("Google UK English Female", "en-GB", false),
+      voice("Microsoft Neerja Online (Natural) - English (India)", "en-IN", false),
+      voice("Zarvox", "en-US"),
+    ].sort((a, b) => voiceScore(b) - voiceScore(a)).map(item => item.name);
+    expect(ranked).toEqual([
+      "Microsoft Neerja Online (Natural) - English (India)",
+      "Google UK English Female",
+      "Microsoft Heera - English (India)",
+      "Zarvox",
+    ]);
+  });
+
+  it("splits long read-backs into sentence-sized utterances", () => {
+    const text = "Right eye. Sphere minus two point two five, cylinder minus point seven five, axis ninety. Left eye. Sphere minus one point five, cylinder minus point five, axis one hundred five. Pupillary distance sixty two. Check these values, then save the prescription.";
+    const chunks = speechChunks(text);
+    expect(chunks.length).toBeGreaterThan(1);
+    expect(chunks.every(chunk => chunk.length <= 160)).toBe(true);
+    expect(chunks.join(" ")).toBe(text);
   });
 });

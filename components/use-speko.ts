@@ -5,7 +5,8 @@ import { type Choice, type Eye, type Field, type Grid, applyChoice, emptyGrid, e
 import { formatPrompt, readFields } from "../lib/readback";
 import { type Customer, type RecordEntry, normalizePhone, previousFor, sampleCustomers, samples, savePrescription } from "../lib/samples";
 import { isCorrection, isNumberWord, isSign, readNumber, tokenize } from "../lib/speech-numbers";
-import { VoiceFlow, type VoiceLanguage, type VoiceState, browserVoice, readbackVoices } from "../lib/voice";
+import { VoiceFlow, type VoiceLanguage, type VoiceState, browserVoice, preloadClips, readbackVoices, unlockAudio } from "../lib/voice";
+import { phrases, readbackClips } from "../lib/voice-clips";
 import { type Lab, type Order, defaultLab } from "./counter";
 
 type Desk = {
@@ -79,7 +80,19 @@ export function useSpeko() {
     asked.current = undefined;
     activeEye.current = undefined;
     update({ customer, previous: previousFor(customer), grid: emptyGrid(), history: [], changed: [], assumedEyes: false });
+    preloadClips(Object.keys(phrases), voiceURI);
     focusPage();
+  }
+
+  function startDemo() {
+    setSetupError("");
+    begin({ name: name.trim() || "Demo patient", phone: "" });
+  }
+
+  /** Sends a demo-script line as if it was spoken, for testers without a working mic. */
+  function say(text: string) {
+    flushDictation(true);
+    receive(text, [], "guide");
   }
 
   function start(event: FormEvent<HTMLFormElement>) {
@@ -134,7 +147,8 @@ export function useSpeko() {
     update({ ...next, reviewing: true });
     setNotice(blocker?.text ?? "Review the values. Say “Save prescription” when ready.");
     setReview(spoken);
-    void machine.current?.read(spoken, language, rearm, voiceURI);
+    const clips = readbackClips(next.grid, { assumedEyes: next.assumedEyes, blocked: Boolean(blocker), warnings: warnings.length > 0 });
+    void machine.current?.read(spoken, language, rearm, voiceURI, clips);
   }
 
   function confirm() {
@@ -185,7 +199,7 @@ export function useSpeko() {
     setNotice(next.changed.length ? "Updated. Continue dictating or review the prescription." : "");
   }
 
-  function receive(text: string, alternatives: string[], source: "mic" | "sample" | "typed") {
+  function receive(text: string, alternatives: string[], source: "mic" | "sample" | "typed" | "guide") {
     const desk = current.current;
     if (!desk || desk.order) return;
     if (source !== "typed") stopTyping(true);
@@ -202,7 +216,7 @@ export function useSpeko() {
       else confirm();
       return;
     }
-    if (action === "review" || action === "repeat") { read(desk, source === "mic"); return; }
+    if (action === "review" || action === "repeat") { read(desk, source === "mic" ? true : undefined); return; }
     if (action === "undo") { undo(); return; }
     if (action === "clear right" || action === "clear left") {
       const eye = action === "clear right" ? "right" : "left";
@@ -402,6 +416,8 @@ export function useSpeko() {
     const frame = requestAnimationFrame(refreshVoices);
     const pauseInBackground = () => { if (document.hidden) flow.reset(); };
     synth?.addEventListener("voiceschanged", refreshVoices);
+    document.addEventListener("pointerdown", unlockAudio);
+    document.addEventListener("keydown", unlockAudio);
     document.addEventListener("visibilitychange", pauseInBackground);
     machine.current = flow;
     return () => {
@@ -410,6 +426,8 @@ export function useSpeko() {
       clearTimeout(inputTimer.current);
       cancelAnimationFrame(frame);
       synth?.removeEventListener("voiceschanged", refreshVoices);
+      document.removeEventListener("pointerdown", unlockAudio);
+      document.removeEventListener("keydown", unlockAudio);
       document.removeEventListener("visibilitychange", pauseInBackground);
     };
   }, []);
@@ -420,8 +438,8 @@ export function useSpeko() {
     pauseVoice() { machine.current?.reset(); },
     reviewPrescription() { flushDictation(true); read(); },
     voice, live, transcript, dictation, notice, review, playing, supportsVoice, voices, voiceURI, setVoiceURI,
-    previewVoice() { void machine.current?.read("Right eye. Sphere minus two point two five. Axis ninety degrees.", language, machine.current.state === "listening", voiceURI); },
-    start, newTest, read, confirm, undo, choose, flushDictation, pasteDictation, onDictation, editField, sample, toggleMic, editTest,
+    previewVoice() { void machine.current?.read(phrases.preview, language, machine.current.state === "listening", voiceURI, ["preview"]); },
+    start, startDemo, say, newTest, read, confirm, undo, choose, flushDictation, pasteDictation, onDictation, editField, sample, toggleMic, editTest,
     finishField(field: Field) { setDrafts(previous => ({ ...previous, [field]: undefined })); },
   };
 }

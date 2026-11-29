@@ -8,7 +8,8 @@
     "start": "node scripts/start.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "voice:clips": "tsc lib/voice-clips.ts --outDir .voice-build --module commonjs --target es2022 --skipLibCheck && node -e \"require('fs').writeFileSync('.voice-build/clips.json', JSON.stringify(require('./.voice-build/voice-clips.js').allClips(), null, 1))\""
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

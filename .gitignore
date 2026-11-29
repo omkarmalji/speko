@@ -8,3 +8,5 @@ next-env.d.ts
 !.env.example
 speko-build-prompt.md
 hackathon-rules-brief.md
+.playwright-mcp/
+.voice-build/

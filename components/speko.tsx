@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowClockwise, ArrowLeft, ArrowRight, ArrowUUpLeft, Check, CheckCircle, Eyeglasses, Keyboard, Microphone, Play, ShieldCheck, SpeakerHigh, Stop, Warning, Waveform } from "@phosphor-icons/react";
+import { ArrowClockwise, ArrowLeft, ArrowRight, ArrowUUpLeft, Check, CheckCircle, Eyeglasses, Keyboard, ListChecks, Microphone, Play, ShieldCheck, SpeakerHigh, Stop, Warning, Waveform } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { check } from "../lib/checks";
 import { fields } from "../lib/prescription";
 import { resetDemoData, samples } from "../lib/samples";
-import type { VoiceLanguage, VoiceState } from "../lib/voice";
+import { naturalVoices, type VoiceLanguage, type VoiceState } from "../lib/voice";
 import { Counter, orderDate } from "./counter";
+import { DemoGuide } from "./demo-guide";
 import { PrescriptionGrid } from "./grid";
 import { gridHasSphere, useSpeko } from "./use-speko";
 
@@ -20,6 +21,7 @@ export default function Speko() {
   const app = useSpeko();
   const { desk, lab, voice, supportsVoice } = app;
   const [dictationOpen, setDictationOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(true);
   const dictationBox = useRef<HTMLTextAreaElement>(null);
   const issues = desk ? check(desk.grid, desk.previous?.grid) : [];
   const blockers = issues.filter(issue => issue.level === "blocked");
@@ -49,8 +51,22 @@ export default function Speko() {
     {!desk ? <main className="shell setup">
       <div className="page-heading"><div><h1 tabIndex={-1}>New eye test<span className="brand-period">.</span></h1>
         <p>Speak the eye test, get a checked prescription.</p></div></div>
+      <section className="surface demo-intro" aria-labelledby="demo-intro-title">
+        <div>
+          <h2 id="demo-intro-title">New here? You play the eye doctor.</h2>
+          <p>Optometrists call out lens numbers during an eye test. Speko types them into a prescription, reads it back to check, and prints the lab order. No eye knowledge needed: the screen shows every line to say.</p>
+          <ol className="intro-steps">
+            <li><strong>Start the guided demo.</strong> A fictional patient is created for you.</li>
+            <li><strong>Tap Start mic</strong> and allow microphone access.</li>
+            <li><strong>Read the highlighted line aloud.</strong> Five short lines, about a minute.</li>
+          </ol>
+          <p className="muted intro-note">Works best in Chrome or Edge. No mic? Every step has a “Send this line” button.</p>
+        </div>
+        <button type="button" className="button primary" onClick={app.startDemo}><ListChecks size={20} /> Start guided demo</button>
+      </section>
       <div className="setup-layout">
         <section className="setup-panel surface">
+          <p className="setup-kicker muted">Or set up a real patient</p>
           <h2>Patient details</h2>
           <form onSubmit={app.start} noValidate>
             <label htmlFor="customer-name">Patient name</label>
@@ -109,6 +125,9 @@ export default function Speko() {
                 <Waveform size={16} /> {voiceLabels[voice]}
               </span>
             </div>
+            {guideOpen ? <DemoGuide grid={desk.grid} reviewing={Boolean(desk.reviewing)} capturing={capturing} speaking={speaking} supportsVoice={supportsVoice}
+              onSay={app.say} onHide={() => setGuideOpen(false)} />
+              : <button className="quiet-button guide-show" type="button" onClick={() => setGuideOpen(true)}><ListChecks size={17} /> Show demo script</button>}
             <PrescriptionGrid grid={desk.grid} issues={issues} changed={desk.changed} draft={app.drafts} onEdit={app.editField} onBlur={app.finishField} />
             {desk.assumedEyes && <p className="assignment">Eye names were omitted. Sets assigned in right, then left order.</p>}
             <div className="capture-feedback" aria-live="polite">
@@ -182,15 +201,22 @@ export default function Speko() {
               <dt>“Left axis ninety”</dt><dd>Correct a value without leaving the exam.</dd>
               <dt>“Review prescription”</dt><dd>Hear the read-back and check the grid.</dd>
               <dt>“Save prescription”</dt><dd>Finish after review.</dd>
+              <dt>“Theek hai” or “okay”</dt><dd>Acknowledge without saving. The exam stays open.</dd>
+              <dt>“Undo” or “clear right eye”</dt><dd>Take back the last change or empty one row.</dd>
             </dl>
           </section>
           <details className="surface sample-drawer voice-settings">
-            <summary>Read-back voice</summary>
+            <summary>Read-back voice <span className="muted">· {voiceName(app.voiceURI, app.voices)}</span></summary>
             <div className="voice-settings-content">
+              <p className="muted voice-hint">Speko’s natural voices are recorded with an open neural voice model and work the same on every device. Device voices vary by phone and browser.</p>
               <label htmlFor="readback-voice">English voice</label>
               <select id="readback-voice" value={app.voiceURI} onChange={event => app.setVoiceURI(event.target.value)}>
-                <option value="">Automatic</option>
-                {app.voices.map(item => <option key={item.voiceURI} value={item.voiceURI}>{item.name} ({item.lang})</option>)}
+                <optgroup label="Speko natural">
+                  {naturalVoices.map((item, index) => <option key={item.id} value={index ? item.id : ""}>{item.name}</option>)}
+                </optgroup>
+                {app.voices.length > 0 && <optgroup label="Device voices">
+                  {app.voices.map(item => <option key={item.voiceURI} value={item.voiceURI}>{item.name} ({item.lang})</option>)}
+                </optgroup>}
               </select>
               <button className="button ghost" type="button" disabled={speaking} onClick={app.previewVoice}><SpeakerHigh size={18} /> Preview voice</button>
             </div>
@@ -201,6 +227,12 @@ export default function Speko() {
     </main>}
     <footer className="shell nonprint"><ShieldCheck size={17} /> Prototype. Optometrist must verify every value.</footer>
   </>;
+}
+
+function voiceName(voiceURI: string, voices: SpeechSynthesisVoice[]) {
+  const natural = !voiceURI ? naturalVoices[0] : naturalVoices.find(item => item.id === voiceURI);
+  if (natural) return natural.short;
+  return voices.find(item => item.voiceURI === voiceURI)?.name.replace(/^(Microsoft|Google) /, "").replace(/ - English.*$/, "") ?? "Device";
 }
 
 function SamplePanel({ onPlay, active, compact }: { onPlay(index: number): void; active?: number; compact?: boolean }) {

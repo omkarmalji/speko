@@ -203,6 +203,38 @@ textarea { width: 100%; resize: vertical; min-height: 80px; display: block; font
 .samples.compact ul { margin: 0; }
 .samples.compact li:first-child { border-top: 1px solid var(--line); }
 
+.demo-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: clamp(18px, 3vw, 28px); margin-bottom: 20px; border-color: #536c56; background: #172a1f; }
+.demo-intro h2 { font-size: 1.3rem; }
+.demo-intro p { margin-top: 8px; color: var(--muted); max-width: 64ch; }
+.intro-steps { margin-top: 12px; padding-left: 1.3em; display: grid; gap: 4px; }
+.intro-steps strong { color: var(--text); font-weight: 640; }
+.intro-steps li { color: var(--muted); }
+.intro-note { font-size: .875rem; }
+.demo-intro > .button { flex-shrink: 0; }
+.setup-kicker { font-size: .8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+
+.demo-guide { margin: 0 0 12px; padding: 12px 14px 12px; border: 1px solid #536c56; border-radius: 11px; background: #1a2c21; }
+.demo-guide[data-listening="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.guide-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.guide-kicker { color: var(--accent); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; }
+.guide-hide { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 2px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: .8rem; }
+.guide-hide:hover { color: var(--text); background: var(--panel-deep); }
+.guide-dots { display: flex; gap: 5px; list-style: none; padding: 0; margin: 6px 0 8px; }
+.guide-dots li { flex: 1; height: 16px; border-radius: 99px; background: #2a3b33; display: grid; place-items: center; color: #132016; }
+.guide-dots li[data-state="done"] { background: #6f9a5f; }
+.guide-dots li[data-state="current"] { background: var(--accent); }
+.demo-guide h2 { font-size: 1.05rem; }
+.guide-cue { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--muted); font-size: .85rem; }
+.demo-guide[data-listening="true"] .guide-cue { color: var(--accent); font-weight: 620; }
+.guide-phrase { margin-top: 4px; font-size: clamp(1.1rem, 2.4vw, 1.35rem); font-weight: 640; line-height: 1.32; color: var(--text); letter-spacing: -.01em; }
+.guide-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; }
+.guide-foot p { color: var(--muted); font-size: .8125rem; flex: 1 1 220px; }
+.guide-send { min-height: 38px; color: var(--accent); border: 1px solid #536c56; }
+.guide-show { margin: -4px 0 8px; min-height: 36px; }
+.voice-hint { font-size: .8125rem; }
+.voice-settings-content select { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.voice-settings summary .muted { font-weight: 500; }
+
 @media (max-width: 930px) {
   .shell, .masthead-inner { width: min(100% - 36px, 1232px); }
   .exam-layout { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 13px; }
@@ -244,9 +276,17 @@ textarea { width: 100%; resize: vertical; min-height: 80px; display: block; font
   .rx-value { min-height: 48px; }
   .rx-value[data-long="true"] { font-size: .94rem; }
   .lab-inputs { grid-template-columns: 1fr; }
-}
-@media (max-width: 680px) and (min-height: 620px) {
-  .prescription:not(:has(.flow-dictation, .rx-value:focus)) { position: sticky; top: 6px; z-index: 2; }
+  .demo-intro { flex-direction: column; align-items: stretch; margin-bottom: 12px; }
+  .demo-guide { margin-bottom: 8px; padding: 10px 11px; }
+  .guide-phrase { font-size: 1.08rem; }
+  .guide-foot p { font-size: .78rem; flex-basis: 100%; }
+  .guide-send { min-height: 34px; padding-block: 4px; }
+  .guide-dots { margin: 5px 0 6px; }
+  .guide-dots li { height: 12px; }
+  .capture-status { display: none; }
+  .steps { min-width: 0; gap: 6px; font-size: .8125rem; }
+  .intro-steps { display: none; }
+  .setup .page-heading h1 { font-size: 2.4rem; }
 }
 @media (max-width: 370px) {
   .shell, .masthead-inner { width: calc(100% - 20px); }

@@ -1,4 +1,5 @@
 import { type Field, type Grid, display, eyes, fieldLabel, fields, kind, power, valueOf } from "./prescription";
+import { numberWords } from "./voice-clips";
 
 const digits = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 const confusable: Record<number, string> = {
@@ -10,7 +11,7 @@ export function spokenValue(field: Field, value: number) {
   const sign = value < 0 ? "minus " : value > 0 && power(field) ? "plus " : "";
   const [whole, fractional] = (power(field) ? Math.abs(value).toFixed(2) : String(Math.abs(value))).split(".");
   const fraction = fractional?.replace(/0+$/, "");
-  return sign + (confusable[value] && kind(field) === "axis" ? confusable[value] : whole) +
+  return sign + (confusable[value] && kind(field) === "axis" ? confusable[value] : Number(whole) <= 999 ? numberWords(Number(whole)) : whole) +
     (fraction ? " point " + spell(fraction) : "");
 }
 
@@ -22,9 +23,9 @@ export function readFields(grid: Grid, changed?: Field[], assumedEyes = false) {
   const sections = changed ? changed.flatMap(field => read(field, fieldLabel(field))) : [];
   if (!changed) {
     for (const eye of eyes) {
-      const row = fields.filter(field => field.startsWith(eye + ".")).flatMap(field => read(field, kind(field)));
+      const row = fields.filter(field => field.startsWith(eye + ".")).flatMap(field => read(field, kind(field).replace(/^./, letter => letter.toUpperCase())));
       const label = eye === "right" ? "Right eye" : "Left eye";
-      sections.push(row.length ? label + ". " + row.join(", ") : label + " not entered");
+      sections.push(row.length ? label + ". " + row.join(". ") : label + " not entered");
     }
     sections.push(...read("pd", "Pupillary distance"));
   }
