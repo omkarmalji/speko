@@ -32,6 +32,7 @@ STORES = "https://redseer.com/articles/the-global-vision-deficit-why-half-the-wo
 BROWSER_SPEECH = "https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition"
 KOKORO = "https://huggingface.co/hexgrad/Kokoro-82M"
 LIVE = "https://speko-one.vercel.app"
+TOTAL = 10
 REPO = "https://github.com/omkarmalji/speko"
 
 
@@ -114,8 +115,29 @@ class Deck:
     def end(self):
         self.line(MARGIN, 615, WIDTH - MARGIN)
         self.text("India Runs on Voice", MARGIN, 627, 12, color=self.muted)
-        self.text(f"{self.page:02d} / 07", WIDTH - 127, 627, 12, color=self.muted)
+        self.text(f"{self.page:02d} / {TOTAL:02d}", WIDTH - 127, 627, 12, color=self.muted)
         self.pdf.showPage()
+
+    def cover(self):
+        self.page += 1
+        self.dark = True
+        self.pdf.setFillColor(HexColor(DARK))
+        self.pdf.rect(0, 0, WIDTH, HEIGHT, stroke=0, fill=1)
+        self.text("speko.", MARGIN, 72, 40, bold=True, color=LIME)
+        self.pdf.bookmarkPage(f"slide-{self.page}")
+        self.pdf.addOutlineEntry("Speko", f"slide-{self.page}")
+
+    def table(self, top, columns, rows, *, size=19, row_height=86):
+        """columns: [(x, width, heading, accent)]; rows: [[cell, ...]]"""
+        for x, width, heading, accent in columns:
+            self.text(heading, x, top, 15, bold=True, color=self.accent if accent else self.muted, width=width)
+        for index, cells in enumerate(rows):
+            line_top = top + 33 + index * row_height
+            self.line(MARGIN, line_top, WIDTH - MARGIN)
+            for (x, width, _, accent), cell in zip(columns, cells):
+                first = x == columns[0][0]
+                self.text(cell, x, line_top + 15, 20 if first else size, bold=first or accent,
+                          color=None if first or accent else self.muted, width=width)
 
     def row(self, top, label, detail, *, label_width=245, detail_size=21):
         self.line(MARGIN, top, WIDTH - MARGIN)
@@ -128,44 +150,86 @@ class Deck:
 
 deck = Deck(Path(__file__).with_name("pitch-deck.pdf"))
 
-deck.start("Problem and solution", dark=True)
-deck.text("Speak the eye test.", MARGIN, 201, 47, bold=True, width=620)
-deck.text("Get a checked prescription.", MARGIN, 261, 42, bold=True, width=650, color=LIME)
+# 1. Cover: the whole pitch in one screen.
+deck.cover()
+deck.text("Speak the eye test.", MARGIN, 190, 66, bold=True)
+deck.text("Get a checked prescription.", MARGIN, 272, 66, bold=True, color=LIME)
 deck.text(
-    "In small optical shops, copying a handwritten result into a lab order can drop a minus sign, change an axis or swap eyes.",
-    MARGIN, 347, 23, width=585,
+    "Voice-first prescriptions for small optical shops in India. The optometrist speaks during the test. "
+    "Speko fills the prescription, checks it, reads it back and hands a lab order to the counter.",
+    MARGIN, 382, 24, width=900, color=MUTED_LIGHT,
+)
+deck.link("Try the live guided demo", LIVE, MARGIN, 520, size=18)
+deck.link("Source code on GitHub", REPO, 340, 520, size=18)
+deck.line(MARGIN, 615, WIDTH - MARGIN)
+deck.text("India Runs on Voice  ·  Scaler × Wispr Flow hackathon, Round 2", MARGIN, 627, 12, color=MUTED_LIGHT)
+deck.pdf.showPage()
+
+# 2. Problem: one concrete failure and the evidence.
+deck.start("The problem", dark=True)
+deck.text("Every prescription is written twice.", MARGIN, 186, 34, bold=True, color=LIME, width=640)
+deck.text(
+    "During the test, the optometrist's hands are on the trial frame and lenses. The numbers go on paper, "
+    "then get copied again into a lab order.",
+    MARGIN, 250, 22, width=600,
 )
 deck.text(
-    "Speko captures dictated results and asks the optometrist to verify the values before the order goes to the counter.",
-    MARGIN, 448, 23, width=585,
+    "One dropped minus sign, a changed axis or swapped eyes means the wrong lenses are made, "
+    "and the shop pays for a remake.",
+    MARGIN, 382, 22, width=600,
 )
-deck.line(788, 220, 1128, strong=True)
-deck.text("23.5%", 788, 231, 57, bold=True, color=LIME)
+deck.line(788, 200, 1128, strong=True)
+deck.text("23.5%", 788, 211, 57, bold=True, color=LIME)
 deck.text(
     "Share of spectacle reassessments attributed to documentation (12.7%) or transcription (10.8%) errors.",
-    788, 307, 20, width=325,
+    788, 287, 20, width=325,
 )
 deck.text(
     "One tertiary eye care centre. Overall reassessment was about 0.5%. The error rate in small shops is unknown.",
-    788, 428, 17, color=MUTED_LIGHT, width=325,
+    788, 408, 17, color=MUTED_LIGHT, width=325,
 )
-deck.link("Arumugam, Singh and Ramani, 2018", STUDY, 788, 554)
+deck.link("Arumugam, Singh and Ramani, 2018", STUDY, 788, 534)
 deck.end()
 
-deck.start("Prescription workflow")
-deck.text("The optometrist approves the result before it reaches the counter.", MARGIN, 174, 25, color=MUTED)
-workflow = [
+# 3. Solution.
+deck.start("How Speko works")
+deck.text("The optometrist speaks. Speko writes, checks and reads it back.", MARGIN, 174, 25, color=MUTED)
+for index, (name, detail) in enumerate([
     ("Capture", "Speak the measurement in English, Hindi or Hinglish. Speko fills the right and left eyes, powers, axis and pupillary distance."),
     ("Review", "Speko reads the values back, asks about unclear signs or numbers and flags changes from the last confirmed test."),
     ("Correct and confirm", "Say a correction to change one field. Missing required values block confirmation. The optometrist can accept flagged warnings."),
     ("Hand off", "Confirmation creates a printable lab order and a customer prescription card that staff can print, copy or share on WhatsApp."),
-]
-for index, (name, detail) in enumerate(workflow):
+]):
     deck.row(241 + index * 83, name, detail)
-deck.link("Prototype source on GitHub", REPO, MARGIN, 582)
-deck.link("Live guided demo", LIVE, 300, 582)
 deck.end()
 
+# 4. Why voice, why now.
+deck.start("Why voice, and why now")
+deck.text("Speaking is the one channel that is free during an eye test.", MARGIN, 174, 25, color=MUTED)
+for index, (name, detail) in enumerate([
+    ("Hands are busy", "The optometrist changes lenses and adjusts the trial frame throughout the test. Writing means stopping."),
+    ("Speech is in the browser", "Chrome's built-in speech recognition on a phone or laptop is enough. Nothing to install, no new hardware."),
+    ("Mixed-language numbers", "Values are spoken in English, Hindi or Hinglish. Speko turns them into signed, stepped optical values."),
+    ("WhatsApp handoff", "The customer's prescription card goes out as a WhatsApp message, a channel shops already use."),
+]):
+    deck.row(241 + index * 83, name, detail)
+deck.end()
+
+# 5. Proof the build works.
+deck.start("What works today")
+deck.text("A working prototype that anyone can try in about a minute, with no eye-care knowledge.", MARGIN, 174, 25, color=MUTED)
+for index, (name, detail) in enumerate([
+    ("Guided demo", "Five steps show the exact line to say. Without a mic, a \"Send this line\" button plays each step."),
+    ("Safety checks", "Speko asks when a number is unclear, such as fifteen or fifty, flags a missing sign or an off-step power, and blocks confirmation while values are missing."),
+    ("Natural read-back", "Values are read back in a recorded natural voice, with an Indian-accent option."),
+    ("Built to run", "52 automated tests cover the parser, checks and voice clips. It starts with one docker compose command and needs no API keys."),
+]):
+    deck.row(241 + index * 83, name, detail, detail_size=20)
+deck.link("Try the live guided demo", LIVE, MARGIN, 582)
+deck.text("Not yet tested with optometrists or shops.", 330, 582, 13, color=MUTED)
+deck.end()
+
+# 6. Users and market.
 deck.start("Who it is for")
 deck.text("Optometrists and counter staff in small optical shops in India.", MARGIN, 173, 25, color=MUTED)
 deck.text(
@@ -181,24 +245,27 @@ for x, number, name, detail, source, url in [
     deck.text(name, x, 410, 23, bold=True, width=480)
     deck.text(detail, x, 451, 20, color=MUTED, width=466)
     deck.link(source, url, x, 548)
-deck.text("These are separate national estimates. Speko starts with small shops around Thane.", MARGIN, 579, 15, color=MUTED)
+deck.text("These are separate national estimates. Speko starts with small shops in one city, Thane, before going wider.", MARGIN, 579, 15, color=MUTED)
 deck.end()
 
-deck.start("Related products")
-deck.text(
-    "Speko focuses on the optometrist-to-counter handoff in small Indian optical shops.",
-    MARGIN, 172, 25, color=MUTED,
-)
-for index, (name, detail, url) in enumerate([
-    ("Doctora", "Its optometry AI scribe drafts structured refraction and other exam fields for a clinician to confirm before writing to the EHR.", "https://doctora.io/"),
-    ("Optha OS", "Indian eye clinic software that offers AI dictation and drafts clinical notes for doctor approval.", "https://optha.in/"),
-    ("DrHelper PRO", "Its EMR supports ophthalmology prescriptions. Its site lists Hindi and Marathi voice-to-prescription dictation as coming soon.", "https://drhelper.in/"),
-]):
-    top = 239 + index * 108
-    deck.row(top, name, detail)
-    deck.link("Product site", url, MARGIN, top + 49)
+# 7. Differentiation, framed around the job rather than rival features.
+deck.start("Built for the shop, not the hospital")
+deck.text("Eye-care AI scribes live inside clinic software. Small shops need the counter handoff.", MARGIN, 172, 25, color=MUTED)
+deck.table(244, [
+    (MARGIN, 200, "", False),
+    (300, 400, "Clinic scribes such as Doctora and Optha OS", False),
+    (760, 368, "Speko", True),
+], [
+    ["Built for", "Eye clinics and hospitals with records software", "Small optical shops"],
+    ["Setup", "Adopt clinic software or connect an EHR", "Open a link. No login, no API keys"],
+    ["Output", "Clinical notes for the doctor to approve", "A lab order and a WhatsApp prescription card"],
+], row_height=82)
+deck.text("Based on each product's public website, November 2026.", MARGIN, 552, 14, color=MUTED)
+deck.link("Doctora", "https://doctora.io/", MARGIN, 582)
+deck.link("Optha OS", "https://optha.in/", 150, 582)
 deck.end()
 
+# 8. Dependencies (required by the brief).
 deck.start("What it depends on")
 deck.text("Speech input depends on the browser. The prescription workflow also works with text input.", MARGIN, 172, 24, color=MUTED)
 deck.text("Dependency", MARGIN, 231, 15, bold=True, color=GREEN)
@@ -217,7 +284,8 @@ deck.link("Browser recognition", BROWSER_SPEECH, MARGIN, 582)
 deck.link("Kokoro TTS", KOKORO, 246, 582)
 deck.end()
 
-deck.start("Storage, sharing and hosting")
+# 9. Running costs and limits.
+deck.start("Running costs and limits")
 deck.text("The optical rules run in the browser and the prototype requires no API keys.", MARGIN, 173, 25, color=MUTED)
 for index, (name, detail) in enumerate([
     ("Prescription checks", "Speko uses its own rules for parsing and checks. It adds no AI model and incurs no per-use model cost for these steps."),
@@ -228,14 +296,15 @@ for index, (name, detail) in enumerate([
     deck.row(239 + index * 86, name, detail)
 deck.end()
 
+# 10. Launch plan.
 deck.start("Launch plan", dark=True)
-deck.text("First pilot in and around Thane", MARGIN, 176, 31, bold=True, color=LIME)
+deck.text("One city first: Thane", MARGIN, 176, 31, bold=True, color=LIME)
 deck.text(
-    "Talk to local optometrists about how they record tests and where copying goes wrong. Then compare a four-week pilot across 10 small shops with the preceding four weeks.",
+    "Start where the team can sit in on eye tests in person. Learn how shops record results, then compare a four-week pilot across 10 small shops with the four weeks before.",
     MARGIN, 231, 22, width=495,
 )
 deck.text(
-    "Count the actual errors caught by warnings. If copying errors are too rare to matter, rethink the product. If the pilot supports it, explore optical software partners and lens labs.",
+    "Count the real errors caught by warnings. If copying errors are too rare to matter, rethink the product. If the pilot works, widen to the Mumbai region and explore optical software partners and lens labs.",
     MARGIN, 389, 22, width=495,
 )
 deck.line(625, 189, 1128, strong=True)
