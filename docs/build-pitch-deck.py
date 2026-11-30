@@ -245,7 +245,7 @@ for x, number, name, detail, source, url in [
     deck.text(name, x, 410, 23, bold=True, width=480)
     deck.text(detail, x, 451, 20, color=MUTED, width=466)
     deck.link(source, url, x, 548)
-deck.text("These are separate national estimates. Speko starts with small shops in one city, Thane, before going wider.", MARGIN, 579, 15, color=MUTED)
+deck.text("These are separate national estimates. Speko starts with small shops in one city, Pune, before going wider.", MARGIN, 579, 15, color=MUTED)
 deck.end()
 
 # 7. Differentiation, framed around the job rather than rival features.
@@ -298,13 +298,13 @@ deck.end()
 
 # 10. Launch plan.
 deck.start("Launch plan", dark=True)
-deck.text("One city first: Thane", MARGIN, 176, 31, bold=True, color=LIME)
+deck.text("One city first: Pune", MARGIN, 176, 31, bold=True, color=LIME)
 deck.text(
     "Start where the team can sit in on eye tests in person. Learn how shops record results, then compare a four-week pilot across 10 small shops with the four weeks before.",
     MARGIN, 231, 22, width=495,
 )
 deck.text(
-    "Count the real errors caught by warnings. If copying errors are too rare to matter, rethink the product. If the pilot works, widen to the Mumbai region and explore optical software partners and lens labs.",
+    "Count the real errors caught by warnings. If copying errors are too rare to matter, rethink the product. If the pilot works, widen to other cities in Maharashtra and explore optical software partners and lens labs.",
     MARGIN, 389, 22, width=495,
 )
 deck.line(625, 189, 1128, strong=True)
