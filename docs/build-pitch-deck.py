@@ -60,6 +60,8 @@ class Deck:
         self.pdf = canvas.Canvas(str(path), pagesize=(WIDTH, HEIGHT), pageCompression=1)
         self.pdf.setTitle("Speko | India Runs on Voice")
         self.pdf.setSubject("Hackathon prototype pitch")
+        self.pdf.setAuthor("Speko")
+        self.pdf.setCreator("Speko")
         self.page = 0
         self.dark = False
 
@@ -148,7 +150,7 @@ class Deck:
         self.pdf.save()
 
 
-deck = Deck(Path(__file__).with_name("pitch-deck.pdf"))
+deck = Deck(Path(__file__).with_name("speko-pitch-deck.pdf"))
 
 # 1. Cover: the whole pitch in one screen.
 deck.cover()

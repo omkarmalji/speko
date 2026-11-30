@@ -2,6 +2,9 @@
 
 Speak the eye test, get a checked prescription. Speko is a voice-first prototype for optical shops in India. It fills a reviewable grid from an English, Hindi or Hinglish transcript. An optometrist confirms the result before the counter can print a lab order or share a prescription card.
 
+- **Live guided demo:** [speko-one.vercel.app](https://speko-one.vercel.app). No mic needed; every step has a "Send this line" button.
+- **Pitch deck:** [docs/speko-pitch-deck.pdf](docs/speko-pitch-deck.pdf)
+
 ## Run
 
 With Docker Desktop or Docker Engine and the Compose plugin running:
