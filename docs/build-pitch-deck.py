@@ -30,7 +30,8 @@ STUDY = "https://pubmed.ncbi.nlm.nih.gov/29105120/"
 WORKFORCE = "https://www.raab.world/country-profiles/india"
 STORES = "https://redseer.com/articles/the-global-vision-deficit-why-half-the-world-still-cant-see-clearly/"
 BROWSER_SPEECH = "https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition"
-SYNTHESIS = "https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis"
+KOKORO = "https://huggingface.co/hexgrad/Kokoro-82M"
+LIVE = "https://speko-one.vercel.app"
 REPO = "https://github.com/omkarmalji/speko"
 
 
@@ -162,6 +163,7 @@ workflow = [
 for index, (name, detail) in enumerate(workflow):
     deck.row(241 + index * 83, name, detail)
 deck.link("Prototype source on GitHub", REPO, MARGIN, 582)
+deck.link("Live guided demo", LIVE, 300, 582)
 deck.end()
 
 deck.start("Who it is for")
@@ -198,21 +200,21 @@ for index, (name, detail, url) in enumerate([
 deck.end()
 
 deck.start("What it depends on")
-deck.text("The voice features depend on the browser. The prescription workflow also works with text input.", MARGIN, 172, 24, color=MUTED)
+deck.text("Speech input depends on the browser. The prescription workflow also works with text input.", MARGIN, 172, 24, color=MUTED)
 deck.text("Dependency", MARGIN, 231, 15, bold=True, color=GREEN)
 deck.text("What happens if it gets costly or stops", 335, 231, 15, bold=True, color=GREEN)
 deck.row(264, "Browser speech\nrecognition",
     "Support varies by browser. Chrome can send audio to Google's servers and needs internet. If it fails, use a separate dictation tool or type.",
     label_width=263, detail_size=20)
-deck.row(360, "Browser speech\nsynthesis",
-    "Voices vary by device. If read-back audio is unavailable, review the full values and questions on screen.",
+deck.row(360, "Read-back\nvoice",
+    "Clips recorded with the open-source Kokoro model ship with the app, so there is no API cost. If audio fails, the device voice or the on-screen values take over.",
     label_width=263, detail_size=20)
 deck.row(456, "Wispr Flow",
     "Optional dictation into the text box, with no API integration. The browser mic, typing and the sample flow remain available.",
     label_width=263, detail_size=20)
-deck.text("Future option: evaluate a paid Indian-language speech service such as Sarvam. The prototype uses browser speech.", MARGIN, 552, 16, color=MUTED)
+deck.text("Future option: evaluate a paid Indian-language speech service such as Sarvam. The prototype uses browser speech recognition.", MARGIN, 552, 16, color=MUTED)
 deck.link("Browser recognition", BROWSER_SPEECH, MARGIN, 582)
-deck.link("Browser synthesis", SYNTHESIS, 246, 582)
+deck.link("Kokoro TTS", KOKORO, 246, 582)
 deck.end()
 
 deck.start("Storage, sharing and hosting")
